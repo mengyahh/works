@@ -3,7 +3,7 @@ r"""Add pictures to the portfolio: resize, convert to WebP, strip EXIF/GPS, prin
 
     python scripts/photo.py D:\pics\a.jpg D:\pics\b.jpg
 
-Saves assets/portfolio/NN.webp (max 1280 px wide) and NN-t.webp (thumbnail, 480 px), numbering on after the existing ones.
+Saves assets/work/portfolio/NN.webp (max 1280 px wide) and NN-t.webp (thumbnail, 480 px), numbering on after the existing ones.
 Needs Pillow:  pip install pillow
 """
 import os
@@ -16,7 +16,7 @@ except ImportError:
     sys.exit('This tool needs Pillow:  pip install pillow')
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-FOLDER = os.path.join(ROOT, 'assets', 'portfolio')
+FOLDER = os.path.join(ROOT, 'assets', 'work', 'portfolio')
 
 
 def save(im, dst, max_w, q):

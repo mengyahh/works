@@ -22,7 +22,7 @@ def snapshot():
             for f in fs:
                 p = os.path.join(dp, f)
                 state[p] = os.path.getmtime(p)
-    for f in ('scripts/build.py', 'scripts/mdlite.py', 'assets/site.css', 'index.html'):
+    for f in ('scripts/build.py', 'scripts/blocks.py', 'scripts/mdlite.py', 'assets/css/main.css'):
         state[f] = os.path.getmtime(os.path.join(ROOT, f))
     return state
 

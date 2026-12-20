@@ -1,23 +1,19 @@
-# Understory（understory.mengyahh.com）
+# 萌芽 Meng Ya（mengyahh.com）
 
-萌芽的作品與接案品牌網站（靜態網站，GitHub Pages，網域 DNS 在 Cloudflare、灰雲）。
+工作站，靜態網站（GitHub Pages）。部落格和料理紀錄在另一個站 notes.mengyahh.com（repo `mengyahh/mengyahh.github.io`）。
 
-```
-index.html               首頁：由 content/index.md 產生，不要直接改
-en/  ja/                 英文版、日文版：由 content/en/、content/ja/ 產生，不要直接改
-about.html               關於頁：由 content/about.md 產生，不要直接改
-portfolio/<名稱>/        作品集頁：由 content/portfolio/*.md 產生，不要直接改
-products/<名稱>/         產品頁：由 content/products/*.md 產生，不要直接改
-content/                 用 Markdown 寫的內容（寫法見 content/README.md）
-assets/site.css          各頁共用的樣式（首頁另有 assets/home.css）
-assets/portfolio/        作品圖片、影片封面
-assets/js/               放大檢視、YouTube 按了才載入
-screenshots/             作品（自由工作者套件）的 App 畫面截圖
-scripts/                 build.py（Markdown → 網頁）、preview.py、photo.py
-preview.bat / publish.bat  雙擊預覽／雙擊上線
-```
+| 內容檔 | 網頁 |
+|---|---|
+| `content/home.md` | 首頁 `/` |
+| `content/about.md` | 關於 `/about/`（能力與經驗、專案經驗） |
+| `content/consulting.md` | 組織優化顧問 `/services/consulting/` |
+| `content/systems.md` | 微型組織管理系統 `/services/systems/` |
+| `content/contact.md` | 聯絡 `/contact/` |
+| `content/products/*.md` | 各系統介紹 `/appsheet/<名稱>/` |
+| `content/portfolio/*.md` | 作品集 `/portfolio/<名稱>/` |
 
-日常：改 `content/*.md` → 雙擊 `preview.bat` 預覽 → 雙擊 `publish.bat` 上線。
-只需要 Python 3；`scripts/photo.py` 另外需要 Pillow（`pip install pillow`）。
+日常：改 `content/` 裡的 `.md` → 雙擊 `preview.bat` 預覽 → 雙擊 `publish.bat` 上線。
+只需要 Python 3；`scripts/photo.py` 另外需要 Pillow。
 
-導覽列與網站框架文字（按鈕、返回連結）在 `scripts/build.py` 的 `nav_html()` 與 `STRINGS`，所有頁面共用。服務與市場策略、語言版本的更新順序見 `CLAUDE.md`。
+`index.html`、`about/`、`services/`、`contact/`、`appsheet/`、`portfolio/`、`sitemap.xml`、`robots.txt`、`CNAME` 是產生出來的檔案，不要直接改。
+導覽列、頁首頁尾在 `scripts/build.py`；區塊語法（`::: 類型`）的排版在 `scripts/blocks.py`；樣式在 `assets/css/`（`main.css` 是本站自己的部分）。

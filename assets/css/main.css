@@ -1,0 +1,73 @@
+/* 萌芽 Meng Ya: what this site adds on top of site.css and work.css (header, service menu, home page, contact page) */
+
+/* header: site name with the tagline beside it */
+.topbar .wrap { position: relative; }
+.brand { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 12px; margin: 0; }
+.brand a.wordmark { color: var(--deep); text-decoration: none; }
+.tagline { font-size: 13px; color: var(--muted); letter-spacing: 0.04em; }
+.menu-btn { display: none; }
+
+/* "服務" drop-down: a native <details>, so it also works without JavaScript */
+.has-sub details { position: relative; }
+.has-sub summary { display: inline-flex; align-items: center; gap: 5px; padding: 4px 0; color: var(--ink-soft); cursor: pointer; list-style: none; border-bottom: 2px solid transparent; }
+.has-sub summary::-webkit-details-marker { display: none; }
+.has-sub summary::marker { content: ""; }
+.has-sub summary:hover, .has-sub details[open] summary { color: var(--accent); }
+.has-sub summary.here { color: var(--ink); border-bottom-color: var(--accent); }
+.has-sub .chev { flex: none; color: var(--muted); transition: transform .15s ease; }
+.has-sub details[open] .chev { transform: rotate(180deg); }
+.sub-list { position: absolute; right: 0; top: calc(100% + 6px); z-index: 20; min-width: 170px; margin: 0; padding: 4px 0; list-style: none;
+  background: var(--bg); border: 1px solid var(--border-strong); border-radius: 6px; box-shadow: 0 6px 18px rgba(37, 43, 45, 0.08); }
+.topnav .sub-list a { display: block; padding: 6px 16px; border: 0; color: var(--ink); white-space: nowrap; }
+.topnav .sub-list a:hover { background: var(--accent-soft); color: var(--deep); }
+.topnav .sub-list a[aria-current="page"] { color: var(--accent); font-weight: 700; }
+
+/* phones: a menu button; "服務" opens into its two pages inside the panel */
+@media (max-width: 640px) {
+  .topbar .wrap { flex-direction: row; align-items: center; flex-wrap: wrap; gap: 0 12px; }
+  .brand { flex: 1; flex-direction: column; align-items: flex-start; gap: 0; }
+  .brand .wordmark, .tagline { line-height: 1.5; }
+  .js .menu-btn { display: flex; align-items: center; justify-content: center; width: 40px; height: 40px; margin-right: -8px; padding: 0; background: none; border: 0; cursor: pointer; color: var(--deep); }
+  .menu-btn span, .menu-btn span::before, .menu-btn span::after { display: block; width: 20px; height: 2px; background: currentColor; content: ""; }
+  .menu-btn span { position: relative; }
+  .menu-btn span::before, .menu-btn span::after { position: absolute; left: 0; }
+  .menu-btn span::before { top: -6px; }
+  .menu-btn span::after { top: 6px; }
+  .menu-btn[aria-expanded="true"] span { background: transparent; }
+  .menu-btn[aria-expanded="true"] span::before { top: 0; transform: rotate(45deg); background: var(--deep); }
+  .menu-btn[aria-expanded="true"] span::after { top: 0; transform: rotate(-45deg); background: var(--deep); }
+  #menu { flex-basis: 100%; }
+  .js #menu { display: none; }
+  .js #menu.open { display: block; }
+  #menu .topnav { flex-direction: column; align-items: stretch; gap: 0; padding-top: 8px; font-size: 15px; }
+  #menu .topnav > li { border-top: 1px solid var(--border); }
+  #menu .topnav a, #menu .has-sub summary { display: flex; align-items: center; gap: 6px; padding: 10px 0; border: 0; }
+  #menu .topnav a[aria-current="page"], #menu .has-sub summary.here { font-weight: 700; color: var(--accent); }
+  #menu .sub-list { position: static; border: 0; box-shadow: none; padding: 0 0 6px; }
+  #menu .sub-list a { padding: 8px 0 8px 18px; }
+}
+
+/* home page */
+.work .hero.home { padding-top: 48px; }
+.work .hero.home h1.statement { font-size: clamp(24px, 4.2vw, 34px); line-height: 1.6; margin: 0 0 24px; max-width: 30em; }
+.work .home-cards { padding-block: 4px 0; }
+.work .home-cards .systems { grid-template-columns: repeat(2, minmax(0, 1fr)); margin: 0; }
+.work .home-cards .system { padding: 24px 24px 22px; }
+.work .home-cards h2 { font-size: 20px; margin: 0 0 8px; }
+.work .home-cards h2 a { color: inherit; text-decoration: none; }
+.work .home-cards h2 a::after { content: ""; position: absolute; inset: 0; }
+.work .home-cards .system:hover h2 a { color: var(--moss); }
+.work .home-cards .system p { font-size: 14.5px; margin: 0; }
+.work p.home-cta { margin-top: 24px; margin-bottom: 0; }
+.work .home-cta .cta-btn { margin: 0; padding: 12px 28px; font-size: 15px; }
+@media (max-width: 600px) {          /* work.css turns .systems into a side-scroller on phones; here the two cards just stack */
+  .work .home-cards .systems { display: grid; grid-template-columns: 1fr; overflow: visible; margin-inline: 0; padding: 0; }
+}
+
+/* pages with their own page heading: no extra line under it */
+.work .hero + section.block { border-top: 0; padding-top: 12px; }
+.work .hero + section.block#process { padding-top: 152px; }
+
+/* contact page: the block is the whole page */
+.work .contact { border-top: 0; padding-top: 34px; }
+.work .contact h1 { font-size: clamp(32px, 6vw, 46px); line-height: 1.2; margin: 0 0 18px; }
