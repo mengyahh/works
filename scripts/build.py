@@ -5,16 +5,19 @@
 
 content/home.md          -> /
 content/about.md         -> /about/
+content/experience.md    -> /experience/
 content/consulting.md    -> /services/consulting/
 content/systems.md       -> /services/systems/
 content/contact.md       -> /contact/
 content/products/*.md    -> /appsheet/<name>/      one page per system
 content/portfolio/*.md   -> /portfolio/<name>/     project galleries
+content/redirects.txt    -> a redirect page for every address of the former site (and 404.html for the rest)
 Also writes sitemap.xml, robots.txt and CNAME. Standard library only.
 Set GOATCOUNTER= (empty) to build without view counting.
 """
 import glob
 import html
+import json
 import os
 import re
 
@@ -36,6 +39,7 @@ esc = html.escape
 NAV = [
     ('關於', '/about/', 'about'),
     ('服務', [('組織優化顧問', '/services/consulting/', 'consulting'), ('微型組織管理系統', '/services/systems/', 'systems')], 'services'),
+    ('經歷', '/experience/', 'experience'),
     ('聯絡', '/contact/', 'contact'),
 ]
 FONTS = 'IBM+Plex+Mono:wght@400;500&family=Noto+Sans+TC:wght@400;500;700&family=Chiron+Sung+HK:wght@400..700'
@@ -169,8 +173,8 @@ def blocks_html(text, name):
             parts.append(r_button(body))
         elif typ == 'contact':
             parts.append(B.contact_html(body, EMAIL).replace('<h2>', '<h1>').replace('</h2>', '</h1>'))
-        elif typ in ('services', 'skills', 'process', 'projects', 'tools'):
-            render = {'services': B.r_skills, 'skills': B.r_skills, 'process': B.r_process, 'projects': B.r_projects, 'tools': B.r_tools}[typ]
+        elif typ in ('services', 'skills', 'process', 'projects'):
+            render = {'services': B.r_skills, 'skills': B.r_skills, 'process': B.r_process, 'projects': B.r_projects}[typ]
             inner = render(args, body)
             h2 = re.search(r'<h2>(.*?)</h2>', inner)
             label = args if typ == 'process' and not (h2 and args in h2.group(1)) else ''      # the small label above the heading
@@ -178,6 +182,114 @@ def blocks_html(text, name):
         else:
             raise SystemExit(f'content/{name}: unknown block "::: {typ}"')
     return ''.join(parts)
+
+
+def product_list():
+    """[(slug, front matter, text)] of content/products/, in the order given by "order:"."""
+    found = []
+    for p in glob.glob(os.path.join(CONTENT, 'products', '*.md')):
+        slug = os.path.splitext(os.path.basename(p))[0]
+        if not slug.startswith('_'):
+            meta, body = load('products', f'{slug}.md')
+            found.append((int(meta.get('order', '99')), slug, meta, body))
+    return [w[1:] for w in sorted(found, key=lambda w: w[0])]
+
+
+def system_columns():
+    """One column per system, taken from its own page: who it suits, what it is, what it does."""
+    cols = []
+    for slug, meta, body in product_list():
+        first = body.find(':::')
+        intro = ''.join(f'<p>{M.inline(r)}</p>' for k, r in M.blocks(body[:first]) if k == 'p')
+        features = []
+        for typ, args, dbody in M.directives(body[first:]):
+            if typ == 'features':
+                for kind, raw in M.blocks(dbody):
+                    if kind == 'h3':
+                        features.append([M.heading_text(raw), ''])
+                    elif kind == 'p' and features:
+                        features[-1][1] = raw
+        lis = ''.join(f'<li><strong>{M.inline(t)}</strong>{M.inline(x)}</li>' for t, x in features)
+        url = f'/appsheet/{slug}/'
+        cols.append(f'      <article class="syscol" id="{slug}">\n        <h3><a href="{url}">{M.inline(meta.get("title", slug))}</a></h3>\n'
+                    f'        <p class="sys-for">適用對象：{M.inline(meta.get("for", ""))}</p>\n        {intro}\n        <ul>{lis}</ul>\n'
+                    f'        <p class="sys-more"><a href="{url}">看實際畫面 →</a></p>\n      </article>\n')
+    return f'    <div class="syscols">\n{"".join(cols)}    </div>\n'
+
+
+def build_systems():
+    """/services/systems/ : the systems side by side, then how they are offered, who they suit, what AppSheet is and the FAQ."""
+    meta, text = load('systems.md')
+    first = text.find(':::')
+    lede = ' '.join(r for k, r in M.blocks(text[:first]) if k == 'p')
+    labels = [x.strip() for x in meta.get('nav', '').split('|') if x.strip()]
+    ids = ['works', 'services', 'fit', 'what', 'faq']
+    detail_ids = ['fit', 'what']
+    parts, button, faq = [], '', []
+    for typ, args, body in M.directives(text[first:]):
+        found = M.blocks(body)
+        h2 = f'    <h2>{M.inline(args)}</h2>\n'
+        paras = ''.join(f'    <p class="intro">{M.inline(r)}</p>\n' for k, r in found if k == 'p')
+        items = [i for k, r in found if k == 'ul' for i in M.list_items(r)]
+        if typ == 'systemlist':
+            parts.append(B.section('works', '', h2 + paras + system_columns()))
+        elif typ == 'offers':
+            cards = ''
+            for item in items:
+                m = re.match(r'^\*\*(.+?)\*\*\s*(.*)$', item)
+                label, what = (m.group(1).rstrip('：:'), m.group(2)) if m else (item, '')
+                cards += f'      <div class="offer"><h4>{M.inline(label)}</h4><p>{M.inline(what)}</p></div>\n'
+            notes = ''.join(f'    <p class="offer-note">{M.inline(r)}</p>\n' for k, r in found if k == 'p')
+            parts.append(B.section('services', '', h2 + f'    <div class="offers">\n{cards}    </div>\n{notes}'))
+        elif typ == 'details':
+            lis = ''.join(f'      <li>{M.inline(i)}</li>\n' for i in items)
+            parts.append(B.section(detail_ids.pop(0), '', h2 + paras + f'    <ul class="points">\n{lis}    </ul>\n'))
+        elif typ == 'faq':
+            for kind, raw in found:
+                if kind == 'h3':
+                    faq.append([M.heading_text(raw), ''])
+                elif kind == 'p' and faq:
+                    faq[-1][1] = (faq[-1][1] + ' ' + raw).strip()
+            rows = ''.join(f'      <div class="faq-item"><h3>{M.inline(q)}</h3><p>{M.inline(a)}</p></div>\n' for q, a in faq)
+            parts.append(B.section('faq', '', h2 + f'    <div class="faq">\n{rows}    </div>\n'))
+        elif typ == 'button':
+            button = r_button(body)
+        else:
+            raise SystemExit(f'content/systems.md: unknown block "::: {typ}"')
+    nav = ''.join(f'<a href="#{i}">{M.esc(t)}</a>' for i, t in zip(ids, labels))
+    head = page_head(meta['title'], lede) + f'<nav class="page-nav" aria-label="頁內導覽"><div class="wrap">{nav}</div></nav>\n'
+    data = json.dumps({'@context': 'https://schema.org', '@type': 'FAQPage', 'mainEntity': [
+        {'@type': 'Question', 'name': q, 'acceptedAnswer': {'@type': 'Answer', 'text': a}} for q, a in faq]}, ensure_ascii=False)
+    path = '/services/systems/'
+    return path, layout(title=f'{meta["title"]}｜{NAME}', desc=meta.get('description', ''), path=path,
+                        body=head + ''.join(parts) + button + f'<script type="application/ld+json">{data.replace("</", "<" + chr(92) + "/")}</script>\n',
+                        current='systems')
+
+
+def redirect_page(target):
+    """A page that sends the visitor (and search engines) on; the query and #anchor are kept when scripts run."""
+    t, full = esc(target), esc(target if target.startswith('http') else SITE + target)
+    return (f'<!doctype html>\n<html lang="zh-Hant">\n<head>\n<meta charset="utf-8">\n<title>頁面已搬家</title>\n'
+            f'<script>location.replace({json.dumps(target)} + location.search + location.hash)</script>\n'
+            f'<meta http-equiv="refresh" content="0; url={t}">\n<link rel="canonical" href="{full}">\n'
+            f'<meta name="viewport" content="width=device-width,initial-scale=1">\n</head>\n<body>\n'
+            f'<p>這個頁面搬到新網址了：<a href="{t}">{full}</a></p>\n</body>\n</html>\n')
+
+
+# addresses that have no redirect page of their own (e.g. pictures, or a mistyped address under the old blog)
+NOT_FOUND_SCRIPT = """<script>
+(function () {
+  var p = location.pathname;
+  if (/^\\/(blog|cooking|en|ja|assets\\/blog|assets\\/cooking)(\\/|$)/.test(p)) location.replace('https://notes.mengyahh.com' + p + location.search + location.hash);
+  else if (/^\\/work(\\/|$)/.test(p)) location.replace('/');
+})();
+</script>"""
+
+
+def redirects():
+    for line in open(os.path.join(CONTENT, 'redirects.txt'), encoding='utf-8'):
+        if line.strip() and not line.startswith('#'):
+            yield line.split()
 
 
 def build_page(name, path, current, head=True):
@@ -221,7 +333,7 @@ def build_portfolio(gi, path_md):
     title = meta.get('title') or slug
     rows, labels = B.portfolio_rows(body, gi, f'{slug}.md')
     lab = '、'.join(labels)
-    back = '/about/#projects'
+    back = '/experience/'
     inner = (f'<header class="hero">\n  <div class="wrap">\n    <div class="page-head"><p class="eyebrow"><a href="{back}">作品集</a></p>\n'
              f'    <h1>{M.inline(title)}</h1><p class="lede">{M.esc(lab)}</p></div>\n  </div>\n</header>\n\n'
              f'<section class="pf">\n  <div class="wrap">\n    {rows}\n    <p class="back"><a href="{back}">← 回到做過的專案</a></p>\n  </div>\n</section>\n')
@@ -232,7 +344,7 @@ def build_portfolio(gi, path_md):
         img = B.asset(f'portfolio/yt-{src[len("youtube:"):]}.webp') if src.startswith('youtube:') else B.asset(src)
     path = f'/portfolio/{slug}/'
     return path, layout(title=f'{title}｜{NAME}', desc=meta.get('description') or f'{title}：{lab}。', path=path, body=inner,
-                        current='about', css=('lightbox',), js=('lightbox', 'yt'), og_image=img)
+                        current='experience', css=('lightbox',), js=('lightbox', 'yt'), og_image=img)
 
 
 def write(rel, content):
@@ -245,14 +357,26 @@ def write(rel, content):
 def main():
     pages = [build_page('home.md', '/', None, head=False),
              build_page('about.md', '/about/', 'about'),
+             build_page('experience.md', '/experience/', 'experience'),
              build_page('consulting.md', '/services/consulting/', 'consulting'),
-             build_page('systems.md', '/services/systems/', 'systems'),
+             build_systems(),
              build_page('contact.md', '/contact/', 'contact', head=False)]
     pages += [build_product(p) for p in sorted(glob.glob(os.path.join(CONTENT, 'products', '*.md'))) if not os.path.basename(p).startswith('_')]
     files = [p for p in sorted(glob.glob(os.path.join(CONTENT, 'portfolio', '*.md'))) if not os.path.basename(p).startswith('_')]
     pages += [build_portfolio(i, p) for i, p in enumerate(files)]
     for path, content in pages:
         write(path.lstrip('/') + 'index.html', content)
+    real = {p for p, _ in pages}
+    for old, new in redirects():
+        if old in real:
+            raise SystemExit(f'content/redirects.txt: {old} is a real page')
+        page = redirect_page(new)
+        if old == '/work/':
+            page = page.replace('<script>', "<script>if (location.hash === '#projects') location.replace('/experience/'); "
+                                "else if (location.hash === '#appsheet') location.replace('/services/systems/'); else ", 1)
+        write(old.lstrip('/') + 'index.html', page)
+    body = page_head('找不到這個頁面', '請回[首頁](/)看看。')
+    write('404.html', layout(title=f'找不到這個頁面｜{NAME}', desc='', path='/404.html', body=body).replace('<head>', '<head>\n' + NOT_FOUND_SCRIPT, 1))
     urls = ''.join(f'<url><loc>{SITE}{p}</loc></url>' for p, _ in pages)
     write('sitemap.xml', f'<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">{urls}</urlset>\n')
     write('robots.txt', f'User-agent: *\nAllow: /\n\nSitemap: {SITE}/sitemap.xml\n')
