@@ -84,3 +84,22 @@
 /* contact page: the block is the whole page */
 .work .contact { border-top: 0; padding-top: 34px; }
 .work .contact h1 { font-size: clamp(32px, 6vw, 46px); line-height: 1.2; margin: 0 0 18px; }
+
+/* 經歷：時間軸（新到舊） */
+.work .timeline { list-style: none; margin: 0; padding: 0; position: relative; }
+.work .timeline::before { content: ""; position: absolute; left: 9em; top: 10px; bottom: 10px; width: 2px; background: var(--accent-light); }
+.work .timeline > li { position: relative; display: grid; grid-template-columns: 9em minmax(0, 1fr); column-gap: 36px; padding-bottom: 38px; }
+.work .timeline > li:last-child { padding-bottom: 0; }
+.work .timeline > li::before { content: ""; position: absolute; left: calc(9em - 5px); top: 9px; width: 12px; height: 12px; border-radius: 50%; background: var(--bg); border: 2px solid var(--accent); }
+.work .timeline .when { text-align: right; padding: 2px 26px 0 0; font-family: "IBM Plex Mono", ui-monospace, monospace; font-size: 14px; font-weight: 500; color: var(--accent); letter-spacing: .03em; }
+.work .timeline .tl-item + .tl-item { margin-top: 24px; }
+.work .timeline h3 { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 12px; margin: 0 0 6px; font-family: var(--w-serif); font-size: 17px; font-weight: 600; line-height: 1.55; color: var(--ink); }
+.work .timeline .tl-period { font-family: "IBM Plex Mono", ui-monospace, monospace; font-size: 12.5px; font-weight: 400; color: var(--ink-muted); letter-spacing: .02em; }
+.work .timeline .plink { font-family: "IBM Plex Mono", ui-monospace, monospace; font-size: 12px; font-weight: 400; text-decoration: none; border-bottom: 1px solid var(--border-strong); }
+.work .timeline p { margin: 0; font-size: 15px; line-height: 1.85; color: var(--ink-soft); }
+@media (max-width: 720px) {
+  .work .timeline::before { left: 5px; }
+  .work .timeline > li { grid-template-columns: 1fr; padding-left: 30px; }
+  .work .timeline > li::before { left: 0; }
+  .work .timeline .when { text-align: left; padding: 0 0 8px; }
+}

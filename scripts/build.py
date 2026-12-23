@@ -173,6 +173,8 @@ def blocks_html(text, name):
             parts.append(r_button(body))
         elif typ == 'contact':
             parts.append(B.contact_html(body, EMAIL).replace('<h2>', '<h1>').replace('</h2>', '</h1>'))
+        elif typ == 'timeline':
+            parts.append(B.section('timeline', '', timeline_block(body)))
         elif typ in ('services', 'skills', 'process', 'projects'):
             render = {'services': B.r_skills, 'skills': B.r_skills, 'process': B.r_process, 'projects': B.r_projects}[typ]
             inner = render(args, body)
@@ -193,6 +195,35 @@ def product_list():
             meta, body = load('products', f'{slug}.md')
             found.append((int(meta.get('order', '99')), slug, meta, body))
     return [w[1:] for w in sorted(found, key=lambda w: w[0])]
+
+
+def timeline_block(body):
+    """The 經歷 page: nodes on a vertical line, newest first. Each node is a year (range) with its projects: title, optional period, link, summary."""
+    h2, intro, nodes = '', '', []
+    for kind, raw in M.blocks(body):
+        if kind == 'h2':
+            h2 = f'    <h2>{M.inline(M.heading_text(raw))}</h2>\n'
+        elif kind == 'h3':
+            nodes.append({'label': M.heading_text(raw), 'items': []})
+        elif kind == 'h4' and nodes:
+            t = M.heading_text(raw)
+            m = re.match(r'^(.*?)\s*\[([^\]]+)\]\(([^)\s]+)\)\s*$', t)
+            title, link = (m.group(1), B.link_arrow(M.esc(m.group(2)), m.group(3))) if m else (t, '')
+            m = re.match(r'^(.*?)（([^）]+)）$', title)
+            title, period = (m.group(1), m.group(2)) if m else (title, '')
+            nodes[-1]['items'].append({'title': title, 'period': period, 'link': link, 'text': ''})
+        elif kind == 'p' and nodes and nodes[-1]['items']:
+            nodes[-1]['items'][-1]['text'] = M.inline(raw)
+        elif kind == 'p' and not nodes:
+            intro = f'    <p class="intro">{M.inline(raw)}</p>\n'
+    lis = ''
+    for n in nodes:
+        items = ''.join(
+            f'<div class="tl-item"><h3>{M.inline(i["title"])}'
+            + (f'<span class="tl-period">{M.esc(i["period"])}</span>' if i['period'] and i['period'] != n['label'] else '')
+            + f'{i["link"]}</h3><p>{i["text"]}</p></div>' for i in n['items'])
+        lis += f'      <li><span class="when">{M.esc(n["label"])}</span><div class="what">{items}</div></li>\n'
+    return h2 + intro + f'    <ol class="timeline">\n{lis}    </ol>\n'
 
 
 def system_columns():
