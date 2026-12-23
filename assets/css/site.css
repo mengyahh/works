@@ -38,7 +38,7 @@ body {
   background: var(--bg);
   color: var(--ink);
   font-family: var(--sans);
-  line-height: 1.85;
+  line-height: 1.75;
   -webkit-font-smoothing: antialiased;
 }
 img { max-width: 100%; height: auto; }
@@ -47,6 +47,9 @@ a:hover { text-decoration-thickness: 2px; }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 2px; }
 .serif, h1, h2, h3, .wordmark { font-family: var(--display); }
 h1, h2, h3 { color: var(--deep); }
+/* headings are set tight (body copy keeps the looser 1.75); more specific rules below may still override */
+h1, h2, h3, h4 { line-height: 1.4; }
+h1 { line-height: 1.25; }
 .mono { font-family: "IBM Plex Mono", ui-monospace, SFMono-Regular, monospace; }
 .wrap { max-width: 1000px; margin: 0 auto; padding: 0 24px; }
 .skip { position: absolute; left: -999px; top: 8px; background: var(--ink); color: var(--bg); padding: 8px 14px; border-radius: 4px; z-index: 20; }

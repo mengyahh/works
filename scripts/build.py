@@ -211,9 +211,12 @@ def timeline_block(body):
             title, link = (m.group(1), B.link_arrow(M.esc(m.group(2)), m.group(3))) if m else (t, '')
             m = re.match(r'^(.*?)（([^）]+)）$', title)
             title, period = (m.group(1), m.group(2)) if m else (title, '')
-            nodes[-1]['items'].append({'title': title, 'period': period, 'link': link, 'text': ''})
+            nodes[-1]['items'].append({'title': title, 'period': period, 'link': link, 'text': '', 'list': ''})
         elif kind == 'p' and nodes and nodes[-1]['items']:
             nodes[-1]['items'][-1]['text'] = M.inline(raw)
+        elif kind == 'ul' and nodes and nodes[-1]['items']:
+            lines = [re.sub(r'^\s*[-*]\s+', '', x) for x in raw.split('\n') if x.strip()]
+            nodes[-1]['items'][-1]['list'] = '<ul>' + ''.join(f'<li>{M.inline(x)}</li>' for x in lines) + '</ul>'
         elif kind == 'p' and not nodes:
             intro = f'    <p class="intro">{M.inline(raw)}</p>\n'
     lis = ''
@@ -222,7 +225,7 @@ def timeline_block(body):
             period = f'<span class="tl-period">{M.esc(i["period"])}</span>' if i['period'] and i['period'] != n['label'] else ''
             when = f'<span class="when">{M.esc(n["label"])}</span>' if k == 0 else '<span class="when"></span>'
             lis += (f'      <li>{when}<div class="what"><h3>{M.inline(i["title"])}{period}{i["link"]}</h3>'
-                    f'<p>{i["text"]}</p></div></li>\n')
+                    f'<p>{i["text"]}</p>{i["list"]}</div></li>\n')
     return h2 + intro + f'    <ol class="timeline">\n{lis}    </ol>\n'
 
 
