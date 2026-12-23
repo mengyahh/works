@@ -217,12 +217,12 @@ def timeline_block(body):
         elif kind == 'p' and not nodes:
             intro = f'    <p class="intro">{M.inline(raw)}</p>\n'
     lis = ''
-    for n in nodes:
-        items = ''.join(
-            f'<div class="tl-item"><h3>{M.inline(i["title"])}'
-            + (f'<span class="tl-period">{M.esc(i["period"])}</span>' if i['period'] and i['period'] != n['label'] else '')
-            + f'{i["link"]}</h3><p>{i["text"]}</p></div>' for i in n['items'])
-        lis += f'      <li><span class="when">{M.esc(n["label"])}</span><div class="what">{items}</div></li>\n'
+    for n in nodes:                                                                      # one dot per project; the year label is shown once per group
+        for k, i in enumerate(n['items']):
+            period = f'<span class="tl-period">{M.esc(i["period"])}</span>' if i['period'] and i['period'] != n['label'] else ''
+            when = f'<span class="when">{M.esc(n["label"])}</span>' if k == 0 else '<span class="when"></span>'
+            lis += (f'      <li>{when}<div class="what"><h3>{M.inline(i["title"])}{period}{i["link"]}</h3>'
+                    f'<p>{i["text"]}</p></div></li>\n')
     return h2 + intro + f'    <ol class="timeline">\n{lis}    </ol>\n'
 
 
