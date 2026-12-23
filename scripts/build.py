@@ -64,7 +64,7 @@ def nav_html(current):
     return ''.join(items)
 
 
-def layout(*, title, desc, path, body, current=None, css=(), js=(), og_image=None):
+def layout(*, title, desc, path, body, current=None, css=(), js=(), og_image=None, noindex=False):
     """Shared page shell. Every address is root-relative."""
     styles = ''.join(f'<link rel="stylesheet" href="/assets/css/{c}.css">' for c in ('site', 'work', 'main') + tuple(css))
     scripts = ''.join(f'<script src="/assets/js/{j}.js" defer></script>' for j in ('nav', 'top') + tuple(js))
@@ -80,6 +80,7 @@ def layout(*, title, desc, path, body, current=None, css=(), js=(), og_image=Non
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>{esc(title)}</title>
 <meta name="description" content="{esc(desc)}">
+{'<meta name="robots" content="noindex,nofollow">' if noindex else ''}
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%8C%B1%3C/text%3E%3C/svg%3E">
 <link rel="canonical" href="{SITE}{path}">
 <meta property="og:type" content="website">
@@ -247,6 +248,86 @@ def timeline_block(body):
     return h2 + intro + f'    <ol class="timeline">\n{lis}    </ol>\n'
 
 
+CHART_PATH = '/experience/chart/'            # an unlisted page: not in the menu, the sitemap or any link
+CHART_FROM, CHART_TO = 2015, 2027            # axis: 2015 .. 2026
+CHART_SPLIT = {                              # the chart lists every job on its own bar
+    '影像與美編製作': [
+        ('《通關升級！》書籍美編後製', '書籍的美編後製。'),
+        ('【2023 數據賦能公益創新】線上課程剪輯', '線上課程的影片剪輯。'),
+        ('《相遇‧連結：大家的東興圳》影片製作', '影片製作。'),
+        ('YouTube 頻道標題規劃與封面美編', '頻道的標題規劃，以及封面的美編製作。'),
+    ]}
+CHART_SKIP = {'專職轉為自由接案'}            # told by the two colours and the legend instead
+
+
+def chart_pos(part, end):
+    if part == '至今':
+        return float(CHART_TO)
+    m = re.match(r'^(\d{4})(?:/(\d{1,2}))?$', part)
+    y, mo = int(m.group(1)), m.group(2)
+    return y + (int(mo) - (0 if end else 1)) / 12 if mo else y + (1 if end else 0)
+
+
+def chart_label_px(s):
+    return sum(15 if ord(c) > 0x2E80 else 8.5 for c in s)
+
+
+def build_chart():
+    """/experience/chart/ : the same entries as 經歷, as parallel bars on a year axis; details show on hover, focus or tap."""
+    meta, text = load('experience.md')
+    body = [b for t, a, b in M.directives(text[text.find(':::'):]) if t == 'timeline'][0]
+    items = []
+    for kind, raw in M.blocks(body):
+        if kind == 'h4':
+            t = M.heading_text(raw)
+            m = re.match(r'^(.*?)\s*\[([^\]]+)\]\(([^)\s]+)\)\s*$', t)
+            title, link = (m.group(1), (m.group(2), m.group(3))) if m else (t, None)
+            m = re.match(r'^(.*?)（([^）]+)）$', title)
+            title, period = (m.group(1), m.group(2)) if m else (title, '')
+            items.append({'title': title, 'period': period, 'link': link, 'text': '', 'list': []})
+        elif kind == 'p' and items:
+            items[-1]['text'] = raw
+        elif kind == 'ul' and items:
+            items[-1]['list'] = M.list_items(raw)
+    flat = []
+    for it in items:
+        if it['title'] in CHART_SKIP:
+            continue
+        for t, x in CHART_SPLIT.get(it['title'], [(None, None)]):
+            flat.append(it if t is None else {**it, 'title': t, 'text': x, 'list': [], 'link': None})
+    span_y = CHART_TO - CHART_FROM
+    for it in flat:
+        a, _, z = it['period'].partition('–')
+        it['s'], it['e'] = chart_pos(a, False), chart_pos(z or a, True)
+        it['job'] = '｜' in it['title']
+        it['label'] = it['title'].split('｜')[0] if it['job'] else it['title']
+    flat.sort(key=lambda i: (round(i['e'], 3), round(i['s'], 3)), reverse=True)
+    rows = ''
+    for it in flat:
+        s, e = (it['s'] - CHART_FROM) / span_y * 100, (it['e'] - CHART_FROM) / span_y * 100
+        w = max(e - s, 1.1)
+        side = f'left: calc({s + w:.3f}% + 8px)' if 100 - (s + w) >= (chart_label_px(it['label']) + 18) / 940 * 100 else f'right: calc({100 - s:.3f}% + 8px)'
+        d = f'<h4>{M.esc(it["title"])}</h4><p class="gt-when">{M.esc(it["period"])}</p>'
+        if it['text']:
+            d += f'<p>{M.inline(it["text"])}</p>'
+        if it['list']:
+            d += '<ul>' + ''.join(f'<li>{M.inline(x)}</li>' for x in it['list']) + '</ul>'
+        if it['link']:
+            d += f'<p class="gt-link">{B.link_arrow(M.esc(it["link"][0]), it["link"][1])}</p>'
+        rows += (f'      <li class="gt-row{" job" if it["job"] else ""}" tabindex="0" style="--s:{s:.3f}%;--w:{w:.3f}%">'
+                 f'<span class="gt-label" style="{side}">{M.esc(it["label"])}</span>'
+                 f'<span class="gt-track"><span class="gt-bar"></span></span><div class="gt-detail">{d}</div></li>\n')
+    years = ''.join(f'<span>{y}</span>' for y in range(CHART_FROM, CHART_TO))
+    chart = ('<div class="gantt">\n  <p class="gt-legend"><span class="a"><i></i>自由接案與專案（2021/11 起）</span>'
+             '<span class="b"><i></i>專職或兼職任職（至 2021/11）</span></p>\n'
+             f'  <div class="gt-axis">{years}</div>\n  <ol class="gt-rows">\n{rows}  </ol>\n</div>\n')
+    intro = '專案經驗以人文、生態、政策及非營利組織等領域為主。滑鼠移到橫條上（手機點一下），會顯示工作內容。'
+    body_html = (page_head('經歷') +
+                 B.section('timeline', '', f'    <h2>專案經驗</h2>\n    <p class="intro">{intro}</p>\n{chart}'))
+    return CHART_PATH, layout(title=f'經歷｜{NAME}', desc=meta.get('description', ''), path=CHART_PATH, body=body_html,
+                              current='experience', js=('gantt',), noindex=True)
+
+
 def system_columns():
     """One card per system, taken from its own page: name, who it suits and a one-sentence summary. Features and screens are on the page itself."""
     cols = []
@@ -407,7 +488,9 @@ def main():
     pages += [build_portfolio(i, p) for i, p in enumerate(files)]
     for path, content in pages:
         write(path.lstrip('/') + 'index.html', content)
-    real = {p for p, _ in pages}
+    chart_path, chart_page = build_chart()                  # written, but kept out of `pages`: no sitemap entry
+    write(chart_path.lstrip('/') + 'index.html', chart_page)
+    real = {p for p, _ in pages} | {chart_path}
     for old, new in redirects():
         if old in real:
             raise SystemExit(f'content/redirects.txt: {old} is a real page')
@@ -422,7 +505,7 @@ def main():
     write('sitemap.xml', f'<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">{urls}</urlset>\n')
     write('robots.txt', f'User-agent: *\nAllow: /\n\nSitemap: {SITE}/sitemap.xml\n')
     write('CNAME', DOMAIN + '\n')
-    print('wrote', len(pages), 'pages for', DOMAIN)
+    print('wrote', len(pages), '+ 1 unlisted pages for', DOMAIN)
 
 
 if __name__ == '__main__':

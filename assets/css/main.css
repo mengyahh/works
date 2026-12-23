@@ -110,3 +110,38 @@
   .work .timeline .when { text-align: left; padding: 0 0 6px; }
   .work .timeline .when:empty { display: none; }
 }
+
+/* 經歷：平行年表（不在導覽列，只能自己輸入網址） */
+.gantt { position: relative; margin-top: 8px; }
+.gantt .gt-legend { display: flex; gap: 20px; margin: 0 0 14px; font-size: 13px; color: var(--ink-muted); }
+.gantt .gt-legend i { display: inline-block; width: 22px; height: 8px; border-radius: 4px; margin-right: 8px; vertical-align: 1px; }
+.gantt .gt-legend .a i { background: var(--accent); }
+.gantt .gt-legend .b i { background: var(--sun); }
+.gantt .gt-axis { display: grid; grid-template-columns: repeat(12, 1fr); font-family: "IBM Plex Mono", ui-monospace, monospace; font-size: 12px; line-height: 1.4; color: var(--ink-muted); border-bottom: 1px solid var(--border-strong); padding-bottom: 8px; }
+.gantt .gt-axis span { text-align: center; }
+.gantt .gt-rows { list-style: none; margin: 0; padding: 0; background-image: linear-gradient(to right, var(--border) 1px, transparent 1px); background-size: calc(100% / 12) 100%; border-right: 1px solid var(--border); }
+.gantt .gt-row { position: relative; height: 40px; cursor: default; outline: none; }
+.gantt .gt-row::before { content: ""; position: absolute; inset: 0 0 0 0; border-bottom: 1px dashed transparent; }
+.gantt .gt-row:hover, .gantt .gt-row:focus-visible, .gantt .gt-row.on { background: rgba(255,255,255,.0); }
+.gantt .gt-track { position: absolute; inset: 0; }
+.gantt .gt-bar { position: absolute; left: var(--s); width: var(--w); top: 11px; height: 18px; border-radius: 9px; background: var(--accent); opacity: .75; transition: opacity .15s, transform .15s; }
+.gantt .job .gt-bar { background: var(--sun); opacity: .9; }
+.gantt .gt-label { position: absolute; top: 0; line-height: 40px; font-size: 14.5px; color: var(--ink); white-space: nowrap; transition: color .15s; }
+.gantt .gt-row:hover .gt-bar, .gantt .gt-row:focus-visible .gt-bar, .gantt .gt-row.on .gt-bar { opacity: 1; transform: scaleY(1.18); }
+.gantt .gt-row:hover .gt-label, .gantt .gt-row:focus-visible .gt-label, .gantt .gt-row.on .gt-label { color: var(--deep); font-weight: 600; }
+.gantt .gt-detail { display: none; }
+.gantt .gt-tip { position: absolute; z-index: 5; width: min(380px, 100%); padding: 16px 18px 16px; background: var(--bg); border: 1px solid var(--border-strong); border-radius: 8px; box-shadow: 0 8px 24px rgba(20, 50, 40, .14); pointer-events: none; opacity: 0; transform: translateY(4px); transition: opacity .15s, transform .15s; }
+.gantt .gt-tip.show { opacity: 1; transform: none; pointer-events: auto; }
+.gantt .gt-tip h4 { margin: 0 0 2px; font-family: var(--w-serif); font-size: 16.5px; font-weight: 600; line-height: 1.4; color: var(--ink); }
+.gantt .gt-tip .gt-when { margin: 0 0 8px; font-family: "IBM Plex Mono", ui-monospace, monospace; font-size: 12.5px; color: var(--accent); }
+.gantt .gt-tip p { margin: 0; font-size: 14.5px; line-height: 1.7; color: var(--ink-soft); }
+.gantt .gt-tip ul { margin: 6px 0 0; padding-left: 1.1em; font-size: 14.5px; line-height: 1.7; color: var(--ink-soft); }
+.gantt .gt-tip .gt-link { margin-top: 8px; font-size: 13px; }
+.gantt .gt-note { margin: 18px 0 0; font-size: 13px; color: var(--ink-muted); }
+@media (max-width: 720px) {
+  .gantt .gt-axis span:nth-child(even) { visibility: hidden; }
+  .gantt .gt-row { height: auto; padding: 10px 0 8px; }
+  .gantt .gt-label { position: static; display: block; line-height: 1.5; font-size: 14px; margin: 0 0 6px; white-space: normal; }
+  .gantt .gt-track { position: relative; display: block; height: 14px; }
+  .gantt .gt-bar { top: 0; height: 14px; border-radius: 7px; }
+}
