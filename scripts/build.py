@@ -161,6 +161,22 @@ def r_button(body):
     return f'<p class="wrap home-cta"><a class="cta-btn" href="{m.group(2)}">{M.esc(m.group(1))}</a></p>\n'
 
 
+def prose_block(body):
+    """Plain copy: "## " heading, paragraphs, "- " bullets and "1. " numbered items (bold lead-ins work through **text**)."""
+    out = ''
+    for kind, raw in M.blocks(body):
+        lines = [l for l in raw.split('\n') if l.strip()]
+        if kind == 'h2':
+            out += f'    <h2>{M.inline(M.heading_text(raw))}</h2>\n'
+        elif kind == 'p' and all(re.match(r'\d+[.、]\s', l) for l in lines):
+            out += '    <ol class="points">' + ''.join(f'<li>{M.inline(re.sub(r"^\d+[.、]\s+", "", l))}</li>' for l in lines) + '</ol>\n'
+        elif kind == 'ul':
+            out += '    <ul class="points">' + ''.join(f'<li>{M.inline(x)}</li>' for x in M.list_items(raw)) + '</ul>\n'
+        elif kind == 'p':
+            out += f'    <p class="lede">{M.inline(raw)}</p>\n'
+    return out
+
+
 def blocks_html(text, name):
     """Every "::: type label" block of a page file, in order."""
     parts = []
@@ -173,6 +189,8 @@ def blocks_html(text, name):
             parts.append(r_button(body))
         elif typ == 'contact':
             parts.append(B.contact_html(body, EMAIL).replace('<h2>', '<h1>').replace('</h2>', '</h1>'))
+        elif typ == 'prose':
+            parts.append(B.section('prose', '', prose_block(body)))
         elif typ == 'timeline':
             parts.append(B.section('timeline', '', timeline_block(body)))
         elif typ in ('services', 'skills', 'process', 'projects'):
