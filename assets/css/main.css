@@ -71,16 +71,13 @@
 /* systems page: one column per system */
 .work .page-nav + section.block { border-top: 0; }
 .work .syscols { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1px; background: var(--border); border: 1px solid var(--border); }
-.work .syscol { background: var(--bg); padding: 22px 20px 20px; display: flex; flex-direction: column; scroll-margin-top: 80px; }
+.work .syscol { background: var(--bg); padding: 24px 22px 22px; display: flex; flex-direction: column; scroll-margin-top: 80px; }
 .work .syscol h3 { font-size: 19px; margin: 0 0 6px; line-height: 1.45; }
 .work .syscol h3 a { color: var(--deep); text-decoration: none; }
 .work .syscol h3 a:hover { color: var(--moss); }
 .work .syscol .sys-for { font-size: 12.5px; margin: 0 0 12px; line-height: 1.6; }
 .work .syscol p { font-size: 14px; color: var(--ink-soft); margin: 0 0 12px; line-height: 1.75; }
-.work .syscol ul { list-style: none; margin: 4px 0 16px; padding: 0; }
-.work .syscol li { font-size: 13.5px; line-height: 1.7; color: var(--ink-soft); padding: 9px 0; border-top: 1px solid var(--border); }
-.work .syscol li strong { display: block; color: var(--moss); }
-.work .syscol .sys-more { margin: auto 0 0; }
+.work .syscol .sys-more { margin: auto 0 0; padding-top: 6px; }
 @media (max-width: 800px) { .work .syscols { grid-template-columns: 1fr; } }
 .work .points + .points, .work .intro + .intro { margin-top: -16px; }
 

@@ -196,24 +196,13 @@ def product_list():
 
 
 def system_columns():
-    """One column per system, taken from its own page: who it suits, what it is, what it does."""
+    """One card per system, taken from its own page: name, who it suits and a one-sentence summary. Features and screens are on the page itself."""
     cols = []
     for slug, meta, body in product_list():
-        first = body.find(':::')
-        intro = ''.join(f'<p>{M.inline(r)}</p>' for k, r in M.blocks(body[:first]) if k == 'p')
-        features = []
-        for typ, args, dbody in M.directives(body[first:]):
-            if typ == 'features':
-                for kind, raw in M.blocks(dbody):
-                    if kind == 'h3':
-                        features.append([M.heading_text(raw), ''])
-                    elif kind == 'p' and features:
-                        features[-1][1] = raw
-        lis = ''.join(f'<li><strong>{M.inline(t)}</strong>{M.inline(x)}</li>' for t, x in features)
         url = f'/appsheet/{slug}/'
         cols.append(f'      <article class="syscol" id="{slug}">\n        <h3><a href="{url}">{M.inline(meta.get("title", slug))}</a></h3>\n'
-                    f'        <p class="sys-for">適用對象：{M.inline(meta.get("for", ""))}</p>\n        {intro}\n        <ul>{lis}</ul>\n'
-                    f'        <p class="sys-more"><a href="{url}">看實際畫面 →</a></p>\n      </article>\n')
+                    f'        <p class="sys-for">適用對象：{M.inline(meta.get("for", ""))}</p>\n        <p>{M.inline(meta.get("summary", ""))}</p>\n'
+                    f'        <p class="sys-more"><a href="{url}">看詳細功能與畫面 →</a></p>\n      </article>\n')
     return f'    <div class="syscols">\n{"".join(cols)}    </div>\n'
 
 
